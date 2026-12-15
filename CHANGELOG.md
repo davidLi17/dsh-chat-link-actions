@@ -1,3 +1,8 @@
+## 26.12.15-lhg
+
+- Adapt the link actions route to the authenticated owner peer supplied by DSH 0.3.0-rc.2. Preserve the existing check on older hosts. Anonymous and cross-origin calls and non-owner peers remain denied.
+- Keep the existing Windows Share, SendTo and custom workflow actions. No change to OS launch commands or path parsing; official DSH already offers ordinary file-manager reveal.
+
 ## 26.11.12-lhg
 
 - Verify and precisely declare DSH 0.2.2-rc.2 support alongside rc.1. Official prerelease source: https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.2.2-rc.2, `ddac96760b6edf8fa0fe17cbdcf0b512f4c12b2c`; previous host `66491b05e3f05ad35bcdd4f6cd7ed26041d9e3db`.

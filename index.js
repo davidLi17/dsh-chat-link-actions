@@ -1147,7 +1147,17 @@ export function apply(ctx) {
       }
     }
   })
-  const fence = (req) => ctx.connection.requestRejection(req) === undefined
+  const fence = (req, peer) => {
+    // The modern host supplies a peer only after authentication. Never
+    // use the legacy path to override a modern denial or revoked owner.
+    if (peer !== undefined) return peer.principal?.kind === 'owner' && peer.signal?.aborted === false
+    try {
+      const connection = optionalMember(ctx, 'connection')
+      return typeof connection?.requestRejection === 'function' && connection.requestRejection(req) === undefined
+    } catch {
+      return false
+    }
+  }
   const warn = (message) => {
     try {
       const logger = optionalMember(ctx, 'logger')
@@ -1176,9 +1186,10 @@ export function apply(ctx) {
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
     path: '/chat-link-actions',
-    handler: async (req, res) => {
+    auth: 'required',
+    handler: async (req, res, peer) => {
       const described = `${req.method ?? '?'} ${String(req.url ?? '/')}`
-      if (!fence(req)) {
+      if (!fence(req, peer)) {
         trace(`fence-refused ${described}`)
         warn('chat-link-actions: reveal request rejected by the connection fence')
         return reply(res, 403, { ok: false, error: 'forbidden' })

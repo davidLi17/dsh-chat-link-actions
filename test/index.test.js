@@ -61,6 +61,7 @@ function contextWith(options = {}) {
       },
     },
   }
+  if (options.modern) delete services.connection
   const target = {
     effect(callback) {
       return callback()
@@ -461,4 +462,22 @@ test('direct share reaches its file guard and scope selection never falls back',
 test('shell launch receipts distinguish success and early nonzero exit', async () => {
   assert.equal((await runCustomAction({ kind: 'shell', value: 'exit 0' })).ok, true)
   assert.deepEqual(await runCustomAction({ kind: 'shell', value: 'exit 7' }), { ok: false, exitCode: 7 })
+})
+
+
+test('RC.2 admission requires an active authenticated owner peer', async () => {
+  const { ctx, routes } = contextWith({ modern: true })
+  apply(ctx)
+  assert.equal(routes[0].auth, 'required')
+  const req = { method: 'POST', url: '/chat-link-actions?action=protocol', headers: {} }
+  for (const [peer, status] of [
+    [undefined, 403],
+    [{ principal: { kind: 'guest' }, signal: new AbortController().signal }, 403],
+    [{ principal: { kind: 'owner' }, signal: AbortSignal.abort() }, 403],
+    [{ principal: { kind: 'owner' }, signal: new AbortController().signal }, 200],
+  ]) {
+    const res = fakeResponse()
+    await routes[0].handler(req, res, peer)
+    assert.equal(res.state.status, status)
+  }
 })
